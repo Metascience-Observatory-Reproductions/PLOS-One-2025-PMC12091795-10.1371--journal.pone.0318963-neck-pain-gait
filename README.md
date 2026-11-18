@@ -32,21 +32,76 @@ The words simulated, synthetic and hypothetical do not appear in the article's m
 
 ## Finding
 
-A script of this shape produces every claimed value (full parameter list in `replay.py`):
+This program produces every claimed value (the same parameters, with the comparison against the file, are in `replay.py`):
 
 ```python
 import numpy as np
-np.random.seed(42)
-np.random.normal(0, 1, 2115)                  # 2,115 draws, not matched to any cell
 
-# Neck Pain, single task: Age, BMI, VAS, Stride_Time, ..., Step_Width
-age_np = np.random.normal(20.5, 2.0, 45)
-bmi_np = np.random.normal(21.5, 1.7, 45)
-vas_np = np.random.normal(55.0, 8.0, 45)
-stride_time_np = np.random.normal(1.25, 0.10, 45)
-# ... then the same columns for No Neck Pain (Age 20.0 +/- 3.0, BMI 21.4 +/- 1.8, VAS: 45 draws
-# that are not in the file, Stride_Time 1.23 +/- 0.10, ...), then the 10 dual-task columns for
-# Neck Pain, then the same 10 for No Neck Pain
+np.random.seed(42)
+np.random.normal(0, 1, 2115)          # 2,115 draws, not matched to any cell
+
+# (group, column, mean, SD), in stream order; each block takes the next 45 draws
+blocks = [
+    # Neck Pain, single task (Table 1 and Table 2)
+    ("Neck Pain", "Age", 20.5, 2.0),
+    ("Neck Pain", "BMI", 21.5, 1.7),
+    ("Neck Pain", "VAS", 55.0, 8.0),
+    ("Neck Pain", "Stride_Time", 1.25, 0.10),
+    ("Neck Pain", "Stance_Time", 0.75, 0.05),
+    ("Neck Pain", "Swing_Time", 0.45, 0.05),
+    ("Neck Pain", "Stance_Phase", 62.0, 2.0),
+    ("Neck Pain", "Double_Support_Phase", 12.0, 1.5),
+    ("Neck Pain", "Mean_Velocity", 1.10, 0.10),
+    ("Neck Pain", "Mean_Velocity_Height", 70.0, 5.0),
+    ("Neck Pain", "Cadence", 110.0, 5.0),
+    ("Neck Pain", "Stride_Length", 75.0, 5.0),
+    ("Neck Pain", "Step_Length", 0.60, 0.05),
+    ("Neck Pain", "Step_Width", 0.09, 0.03),
+    # No Neck Pain, single task (the VAS block is the constant 0 in the file; its 45 draws are consumed)
+    ("No Neck Pain", "Age", 20.0, 3.0),
+    ("No Neck Pain", "BMI", 21.4, 1.8),
+    ("No Neck Pain", "VAS", 0.0, 0.0),
+    ("No Neck Pain", "Stride_Time", 1.23, 0.10),
+    ("No Neck Pain", "Stance_Time", 0.74, 0.05),
+    ("No Neck Pain", "Swing_Time", 0.42, 0.05),
+    ("No Neck Pain", "Stance_Phase", 61.5, 2.0),
+    ("No Neck Pain", "Double_Support_Phase", 11.8, 1.5),
+    ("No Neck Pain", "Mean_Velocity", 1.15, 0.10),
+    ("No Neck Pain", "Mean_Velocity_Height", 69.8, 5.0),
+    ("No Neck Pain", "Cadence", 109.0, 5.0),
+    ("No Neck Pain", "Stride_Length", 74.5, 5.0),
+    ("No Neck Pain", "Step_Length", 0.57, 0.05),
+    ("No Neck Pain", "Step_Width", 0.09, 0.03),
+    # Neck Pain, dual task (Table 3)
+    ("Neck Pain", "Dual_Dual_Stride_Time", 1.50, 0.15),
+    ("Neck Pain", "Dual_Dual_Stance_Time", 0.80, 0.05),
+    ("Neck Pain", "Dual_Dual_Swing_Time", 0.50, 0.05),
+    ("Neck Pain", "Dual_Dual_Stance_Phase", 65.0, 3.0),
+    ("Neck Pain", "Dual_Dual_Double_Support_Phase", 13.0, 2.0),
+    ("Neck Pain", "Dual_Dual_Mean_Velocity", 1.10, 0.10),
+    ("Neck Pain", "Dual_Dual_Mean_Velocity_Height", 65.0, 5.0),
+    ("Neck Pain", "Dual_Dual_Stride_Length", 75.0, 5.0),
+    ("Neck Pain", "Dual_Dual_Step_Length", 0.60, 0.05),
+    ("Neck Pain", "Dual_Dual_Step_Width", 0.09, 0.03),
+    # No Neck Pain, dual task (Table 3)
+    ("No Neck Pain", "Dual_Dual_Stride_Time", 1.20, 0.10),
+    ("No Neck Pain", "Dual_Dual_Stance_Time", 0.70, 0.05),
+    ("No Neck Pain", "Dual_Dual_Swing_Time", 0.45, 0.05),
+    ("No Neck Pain", "Dual_Dual_Stance_Phase", 61.0, 2.5),
+    ("No Neck Pain", "Dual_Dual_Double_Support_Phase", 11.0, 1.5),
+    ("No Neck Pain", "Dual_Dual_Mean_Velocity", 1.20, 0.10),
+    ("No Neck Pain", "Dual_Dual_Mean_Velocity_Height", 72.0, 5.0),
+    ("No Neck Pain", "Dual_Dual_Stride_Length", 80.0, 5.0),
+    ("No Neck Pain", "Dual_Dual_Step_Length", 0.65, 0.05),
+    ("No Neck Pain", "Dual_Dual_Step_Width", 0.07, 0.02),
+]
+
+data = {}
+for group, column, mean, sd in blocks:
+    data[(group, column)] = np.random.normal(mean, sd, 45)   # 45 participants
+
+for (group, column), values in data.items():
+    print(group, column, values[:3])
 ```
 
 - **Distributions.** Every column is a normal draw, `mean + SD * z`, with a mean and SD that are round numbers: for example Age 20.5 ± 2.0 and 20.0 ± 3.0, Stride_Time 1.25 ± 0.10 and 1.23 ± 0.10, Dual_Dual_Stride_Time 1.50 ± 0.15 and 1.20 ± 0.10. The values are unrounded draws.
